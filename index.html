@@ -2389,7 +2389,31 @@ function makeRents(photos) {
   return out;
 }
 const byId = new Map(), THUMB = new Map(), SITE = 'https://demo.abella.bg';
+/* 14.12.2026 (етап 2): обявите идват от нашия софтуер – публичния API на :8081 (без лични данни, кеширан).
+   Ако не отговори (сървърът не е пуснат или страницата е отворена от друго устройство), се ползва файлът на стария сайт. */
+/* 17.12.2026: през моста api-map.php на същия адрес – работи и от телефон в същата Wi-Fi мрежа (порт 8081 остава само за компютъра). */
+const API_MAP = /\.github\.io$/.test(location.hostname) ? 'assets/map.json?t=' + Date.now() /* онлайн демото: файлът, който софтуерът качва при публикуване */ : 'api-map.php';
+let FROM_API = false;
+function useApi(d) {
+  FROM_API = true;
+  d.types.forEach(t => { if (!TYPES[t]) TYPES[t] = {label: t}; });
+  DATA_AT = d.at;
+  const ph = d.photos || {};
+  buildings = d.B.map(([id, name, lat, lng, hood, act16, label, url, units], i) => {
+    const b = {id: 'building-' + id, kind: 'b', name, lat, lng, hood, act16: !!act16, stage: label || 'В строеж', url: url || '', photo: ph['b' + id] || null, order: d.B.length - i, units: []};
+    b.units = units.map(([uid, ti, price, area, floor, tf, bp], k) => ({id: uid, kind: 'u', b, ref: uid, type: d.types[ti], price, area, floor, totalFloors: tf, blueprint: !!bp, hood, lat, lng, act16: b.act16, photo: null, order: -k}));
+    return b;
+  });
+  props = d.P.map(([id, ti, price, area, floor, tf, lat, lng, hood, url, bp], i) => ({id, kind: 'a', ref: id, type: d.types[ti], price, area, floor, totalFloors: tf, lat, lng, hood, url: url || '', act16: true, photo: ph[id] || null, blueprint: !!bp, order: 100000 - i}));
+  rents = (d.R || []).map(([id, ti, price, area, floor, tf, lat, lng, hood, url, bp, furn], i) => ({id, kind: 'r', ref: id, type: d.types[ti], price, area, floor, totalFloors: tf, lat, lng, hood, url: url || '', act16: true, photo: ph[id] || null, blueprint: !!bp, furnished: !!furn, order: 50000 - i}));
+  props.push(...rents);
+  buildings.forEach(b => { byId.set(b.id, b); b.units.forEach(u => byId.set(u.id, u)); });
+  props.forEach(p => byId.set(p.id, p));
+  const note = document.querySelector('.stage-note span');
+  if (note) note.innerHTML = `<b>Данни от нашия софтуер</b> · към ${new Date(d.at).toLocaleString('bg-BG', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})}`;
+}
 async function loadData() {
+  try { const r = await fetch(API_MAP, {cache: 'no-cache'}); if (r.ok) { const d = await r.json(); /* 17.12.2026: и празната карта е отговор – старият файл се ползва само ако софтуерът не отговаря */ if (Array.isArray(d.B)) return useApi(d); } } catch (_) { /* няма връзка с нашия софтуер – файлът на стария сайт */ }
   const [d, idx, bin, RENT] = await Promise.all([fetch('assets/data.json').then(r => r.json()), fetch('assets/thumbs.json').then(r => r.json()), fetch('assets/thumbs-pack.webp').then(r => r.ok ? r.arrayBuffer() : new ArrayBuffer(0)).catch(() => new ArrayBuffer(0)), fetch('assets/rent-photos.json').then(r => r.ok ? r.json() : []).catch(() => [])]);
   try { for (const [k, [o, l]] of Object.entries(idx)) THUMB.set(k, URL.createObjectURL(new Blob([new Uint8Array(bin, o, l)], {type: 'image/webp'}))); } catch (_) { /* photos are optional */ }
   d.types.forEach(t => { if (!TYPES[t]) TYPES[t] = {label: t}; });
