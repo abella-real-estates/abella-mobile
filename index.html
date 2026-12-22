@@ -3882,8 +3882,8 @@ function vaInitMap() {
   if (vaMap) { vaMap.invalidateSize(); return; }
   vaMap = L.map('va-map', {zoomControl: false, attributionControl: false, zoomSnap: 0, zoomDelta: .5, minZoom: 10, maxZoom: 15, tap: false, center: [42.6984, 23.3232], zoom: 11});
   window.abellaValMap = vaMap;
-  if (GMAPS_KEY && L.gridLayer.googleMutant) L.gridLayer.googleMutant({type: 'roadmap', maxZoom: 21}).addTo(vaMap);
-  else if (typeof OSM_BASE !== 'undefined' && OSM_BASE) { const R = L.canvas({padding: .4}), A = OSM_BASE.areas, C = OSM_BASE.cats;
+  /* 22.12: картата на оценката е винаги само с кварталите – без Google отдолу */
+  if (typeof OSM_BASE !== 'undefined' && OSM_BASE) { const R = L.canvas({padding: .4}), A = OSM_BASE.areas, C = OSM_BASE.cats;
     L.polygon(A.wood, {renderer: R, stroke: false, fillColor: '#cfe2c3', fillOpacity: 1, interactive: false}).addTo(vaMap);
     L.polygon(A.park, {renderer: R, stroke: false, fillColor: '#d9e8cf', fillOpacity: 1, interactive: false}).addTo(vaMap);
     L.polygon(A.water, {renderer: R, stroke: false, fillColor: '#bfdbe6', fillOpacity: 1, interactive: false}).addTo(vaMap);
